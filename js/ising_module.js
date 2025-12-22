@@ -3,18 +3,15 @@ class IsingModel {
   constructor(canvasElement, options = {}) {
     this.canvas = canvasElement;
     this.context = this.canvas.getContext('2d');
-    this.image = this.context.createImageData(this.canvas.width, this.canvas.height);
     
     // Цвета по умолчанию
     this.upRGB = options.upRGB || {r: 170, g: 204, b: 170};
     this.downRGB = options.downRGB || {r: 255, g: 255, b: 255};
     
     this.size = options.size || 100;
-    this.sizeMax = this.canvas.width;
     this.step = 0;
     this.xMax = this.size;
     this.yMax = this.size;
-    this.sqWidth = this.canvas.width / this.size;
 
     this.j = options.j || 1;
     this.k = options.k || 1;
@@ -26,9 +23,15 @@ class IsingModel {
     this.onUpdate = options.onUpdate || null;
     
     // Инициализация
-    this.makeOpaque();
+    this.initImageData();
     this.initDipoles();
     this.initImage();
+  }
+
+  initImageData() {
+    // Создаем новый ImageData с текущими размерами canvas
+    this.image = this.context.createImageData(this.canvas.width, this.canvas.height);
+    this.makeOpaque();
   }
 
   makeOpaque() {
@@ -49,6 +52,18 @@ class IsingModel {
   }
 
   initImage() {
+    // Очищаем canvas
+    this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    
+    // Вычисляем размер квадрата
+    const cellSize = Math.min(this.canvas.width / this.size, this.canvas.height / this.size);
+    this.cellSize = cellSize;
+    
+    // Смещение для центрирования
+    this.offsetX = (this.canvas.width - this.size * cellSize) / 2;
+    this.offsetY = (this.canvas.height - this.size * cellSize) / 2;
+    
+    // Рисуем все квадраты
     for (let y = 0; y < this.size; y++) {
       for (let x = 0; x < this.size; x++) {
         this.paintSquare([x, y]);
@@ -83,12 +98,19 @@ class IsingModel {
     const y = site[1];
     const colors = this.dipoles[y][x] === 1 ? this.upRGB : this.downRGB;
 
-    for (let px = x * this.sqWidth; px < (x + 1) * this.sqWidth; px++) {
-      for (let py = y * this.sqWidth; py < (y + 1) * this.sqWidth; py++) {
-        const index = (py + px * this.image.width) * 4;
-        this.image.data[index] = colors.r;
-        this.image.data[index + 1] = colors.g;
-        this.image.data[index + 2] = colors.b;
+    const startX = Math.floor(this.offsetX + x * this.cellSize);
+    const startY = Math.floor(this.offsetY + y * this.cellSize);
+    const endX = Math.floor(this.offsetX + (x + 1) * this.cellSize);
+    const endY = Math.floor(this.offsetY + (y + 1) * this.cellSize);
+
+    for (let px = startX; px < endX; px++) {
+      for (let py = startY; py < endY; py++) {
+        if (px >= 0 && px < this.canvas.width && py >= 0 && py < this.canvas.height) {
+          const index = (py * this.canvas.width + px) * 4;
+          this.image.data[index] = colors.r;
+          this.image.data[index + 1] = colors.g;
+          this.image.data[index + 2] = colors.b;
+        }
       }
     }
   }
@@ -172,7 +194,9 @@ class IsingModel {
     this.size = size;
     this.xMax = size;
     this.yMax = size;
-    this.sqWidth = this.canvas.width / size;
+    
+    // Пересоздаем ImageData с новыми размерами
+    this.initImageData();
     this.initDipoles();
     this.initImage();
   }
