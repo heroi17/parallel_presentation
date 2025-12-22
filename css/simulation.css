@@ -19,55 +19,60 @@ body {
 .simulation-header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
-    padding: 15px 20px;
+    padding: 8px 12px; /* Уменьшено */
     text-align: center;
-    font-size: 1.2rem;
+    font-size: 0.95rem; /* Уменьшено */
     font-weight: 600;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 /* Основная область симуляции */
 .simulation-main {
     flex: 1;
     display: flex;
-    padding: 20px;
-    gap: 20px;
+    padding: 10px; /* Уменьшено */
+    gap: 10px; /* Уменьшено */
     overflow: hidden;
 }
 
-/* Контейнер для canvas */
+/* Контейнер для canvas - УВЕЛИЧЕН для обеих симуляций */
 .canvas-container {
     flex: 1;
     display: flex;
     justify-content: center;
     align-items: center;
     background: white;
-    border-radius: 10px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    border-radius: 6px; /* Уменьшено */
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
     overflow: hidden;
-    min-height: 300px;
+    min-height: 350px; /* УВЕЛИЧЕНО для модели Изинга */
+}
+
+/* Специальный класс для дорожной симуляции - МЕНЬШЕ */
+.canvas-container.road-simulation {
+    min-height: 280px; /* Меньше для дорожной симуляции */
 }
 
 canvas {
     display: block;
     max-width: 100%;
     max-height: 100%;
-    border-radius: 5px;
+    border-radius: 4px;
 }
 
-/* Панель управления */
+/* Панель управления - ОСНОВНАЯ ширина */
 .controls-panel {
-    width: 300px;
+    width: 250px; /* Уменьшено */
     background: white;
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    border-radius: 6px; /* Уменьшено */
+    padding: 12px; /* Уменьшено */
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
     overflow-y: auto;
 }
 
 .control-group {
-    margin-bottom: 25px;
-    padding-bottom: 20px;
+    margin-bottom: 15px; /* Уменьшено */
+    padding-bottom: 10px; /* Уменьшено */
     border-bottom: 1px solid #eee;
 }
 
@@ -78,28 +83,28 @@ canvas {
 }
 
 .control-group h3 {
-    margin: 0 0 15px 0;
+    margin: 0 0 8px 0; /* Уменьшено */
     color: #2c3e50;
-    font-size: 1.1rem;
+    font-size: 0.9rem; /* Уменьшено */
 }
 
 .control-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
+    gap: 6px; /* Уменьшено */
+    margin-bottom: 8px; /* Уменьшено */
 }
 
 .control-row label {
-    min-width: 120px;
-    font-size: 0.9rem;
+    min-width: 90px; /* Уменьшено */
+    font-size: 0.8rem; /* Уменьшено */
     color: #555;
 }
 
 input[type="range"] {
     flex: 1;
-    height: 6px;
-    border-radius: 3px;
+    height: 4px; /* Уменьшено */
+    border-radius: 2px;
     background: #e0e0e0;
     outline: none;
     -webkit-appearance: none;
@@ -107,20 +112,20 @@ input[type="range"] {
 
 input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
+    width: 16px; /* Уменьшено */
+    height: 16px; /* Уменьшено */
     border-radius: 50%;
     background: #667eea;
     cursor: pointer;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 input[type="number"], select {
-    width: 100px;
-    padding: 8px 12px;
+    width: 80px; /* Уменьшено */
+    padding: 5px 8px; /* Уменьшено */
     border: 1px solid #ddd;
-    border-radius: 5px;
-    font-size: 0.9rem;
+    border-radius: 3px; /* Уменьшено */
+    font-size: 0.8rem; /* Уменьшено */
     outline: none;
     transition: border-color 0.3s;
 }
@@ -132,16 +137,16 @@ input[type="number"]:focus, select:focus {
 /* Кнопки */
 .button-group {
     display: flex;
-    gap: 10px;
-    margin-top: 10px;
+    gap: 6px; /* Уменьшено */
+    margin-top: 6px; /* Уменьшено */
 }
 
 button {
     flex: 1;
-    padding: 10px 15px;
+    padding: 6px 10px; /* Уменьшено */
     border: none;
-    border-radius: 5px;
-    font-size: 0.9rem;
+    border-radius: 3px; /* Уменьшено */
+    font-size: 0.8rem; /* Уменьшено */
     font-weight: 600;
     cursor: pointer;
     transition: all 0.3s;
@@ -153,8 +158,8 @@ button {
 }
 
 .btn-primary:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(102, 126, 234, 0.4);
 }
 
 .btn-danger {
@@ -163,8 +168,8 @@ button {
 }
 
 .btn-danger:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(245, 87, 108, 0.4);
 }
 
 .btn-secondary {
@@ -175,71 +180,118 @@ button {
 
 .btn-secondary:hover:not(:disabled) {
     background: #e9ecef;
-    transform: translateY(-2px);
+    transform: translateY(-1px);
 }
 
-/* Статистика */
+/* Статистика - СИЛЬНО УМЕНЬШЕНА для освобождения места, но 6 колонок */
 .stats-panel {
     background: white;
-    border-radius: 10px;
-    padding: 20px;
-    margin-top: 20px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    border-radius: 6px; /* Уменьшено */
+    padding: 8px 10px; /* Уменьшено */
+    margin-top: 10px; /* Уменьшено */
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+    height: 55px; /* Уменьшено еще больше */
 }
 
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(6, 1fr); /* Всегда 6 колонок */
+    gap: 4px; /* Уменьшено еще больше */
+    height: 100%;
 }
 
 .stat-item {
     text-align: center;
-    padding: 15px;
+    padding: 4px; /* Уменьшено еще больше */
     background: #f8f9fa;
-    border-radius: 8px;
+    border-radius: 3px; /* Уменьшено */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 .stat-value {
     display: block;
-    font-size: 1.5rem;
+    font-size: 0.85rem; /* Уменьшено */
     font-weight: 700;
     color: #667eea;
-    margin-bottom: 5px;
+    margin-bottom: 1px; /* Уменьшено */
 }
 
 .stat-label {
-    font-size: 0.8rem;
+    font-size: 0.6rem; /* Уменьшено */
     color: #666;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.1px; /* Уменьшено */
+    line-height: 1;
 }
 
-/* Адаптивность для симуляций */
+/* МЕДИА-ЗАПРОСЫ */
+
+/* Для больших экранов (фулскрин) - УВЕЛИЧИВАЕМ панель управления */
+@media (min-width: 1200px) {
+    .controls-panel {
+        width: 380px; /* Увеличено в 1.5 раза */
+        padding: 15px;
+    }
+    
+    .control-row label {
+        min-width: 110px; /* Увеличено */
+        font-size: 0.85rem;
+    }
+    
+    input[type="number"], select {
+        width: 100px; /* Увеличено */
+        padding: 6px 10px;
+    }
+    
+    button {
+        padding: 8px 12px;
+        font-size: 0.85rem;
+    }
+    
+    .control-group h3 {
+        font-size: 1rem;
+    }
+}
+
+/* Для средних экранов */
+@media (min-width: 992px) and (max-width: 1199px) {
+    .controls-panel {
+        width: 320px; /* Немного шире */
+    }
+}
+
+/* Для мобильных устройств */
 @media (max-width: 768px) {
     .simulation-main {
         flex-direction: column;
-        padding: 10px;
+        padding: 8px;
     }
     
     .controls-panel {
         width: 100%;
-        max-height: 300px;
+        max-height: 200px; /* Уменьшено */
     }
     
     .canvas-container {
-        min-height: 250px;
+        min-height: 180px; /* Уменьшено */
     }
     
     .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr); /* На мобильных 3 колонки */
+    }
+    
+    .stats-panel {
+        height: auto;
+        padding: 6px;
     }
 }
 
 /* Анимации */
 @keyframes pulse {
     0% { transform: scale(1); }
-    50% { transform: scale(1.05); }
+    50% { transform: scale(1.03); }
     100% { transform: scale(1); }
 }
 
