@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симуляция модели Изинга</title>
+    <link rel="stylesheet" href="../css/common.css">
+    <link rel="stylesheet" href="../css/simulation.css">
+    <style>
+        /* Дополнительные стили для симуляции Изинга */
+        .ising-colors {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .color-sample {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ddd;
+        }
+        
+        .up-spin { background: #aaccaa; }
+        .down-spin { background: #ffffff; }
+    </style>
+</head>
+<body>
+    <div class="simulation-wrapper">
+        <div class="simulation-header">
+            Модель Изинга - Симуляция ферромагнетизма
+        </div>
+        
+        <div class="simulation-main">
+            <!-- Canvas для визуализации -->
+            <div class="canvas-container">
+                <canvas id="isingCanvas" width="500" height="500"></canvas>
+            </div>
+            
+            <!-- Панель управления -->
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h3>Управление симуляцией</h3>
+                    <div class="button-group">
+                        <button id="startBtn" class="btn-primary">Запуск</button>
+                        <button id="stopBtn" class="btn-danger">Стоп</button>
+                        <button id="resetBtn" class="btn-secondary">Сброс</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Параметры модели</h3>
+                    
+                    <div class="control-row">
+                        <label for="tempSlider">Температура (T):</label>
+                        <input type="range" id="tempSlider" min="0.1" max="5" step="0.01" value="2.269">
+                        <input type="number" id="tempInput" min="0.1" max="5" step="0.01" value="2.269">
+                    </div>
+                    
+                    <div class="control-row">
+                        <label for="fieldSlider">Внешнее поле (H):</label>
+                        <input type="range" id="fieldSlider" min="-2" max="2" step="0.1" value="0">
+                        <input type="number" id="fieldInput" min="-2" max="2" step="0.1" value="0">
+                    </div>
+                    
+                    <div class="control-row">
+                        <label for="jSelect">Взаимодействие (J):</label>
+                        <select id="jSelect">
+                            <option value="1">1 (Ферромагнетик)</option>
+                            <option value="-1">-1 (Антиферромагнетик)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-row">
+                        <label for="sizeSelect">Размер решетки:</label>
+                        <select id="sizeSelect">
+                            <option value="50">50×50</option>
+                            <option value="100" selected>100×100</option>
+                            <option value="200">200×200</option>
+                            <option value="400">400×400</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-row">
+                        <label for="stepsSelect">Шагов за кадр:</label>
+                        <select id="stepsSelect">
+                            <option value="10">10</option>
+                            <option value="100" selected>100</option>
+                            <option value="1000">1000</option>
+                            <option value="10000">10000</option>
+                        </select>
+                    </div>
+                    
+                    <div class="ising-colors">
+                        <div class="color-sample up-spin"></div>
+                        <span>Спин вверх (+1)</span>
+                        <div class="color-sample down-spin"></div>
+                        <span>Спин вниз (-1)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Панель статистики -->
+        <div class="stats-panel">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-value" id="specificHeat">0.000</span>
+                    <span class="stat-label">Теплоемкость (Cv)</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="stepCount">0</span>
+                    <span class="stat-label">Шагов</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="magnetization">0.000</span>
+                    <span class="stat-label">Намагниченность</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="energyValue">0.000</span>
+                    <span class="stat-label">Энергия</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="temperatureValue">2.269</span>
+                    <span class="stat-label">Температура</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="fieldValue">0.0</span>
+                    <span class="stat-label">Внешнее поле</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../js/ising_module.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('isingCanvas');
+            let isingModel = null;
+            
+            // Инициализация модели
+            function initModel() {
+                const size = parseInt(document.getElementById('sizeSelect').value);
+                const j = parseFloat(document.getElementById('jSelect').value);
+                const temp = parseFloat(document.getElementById('tempInput').value);
+                const steps = parseInt(document.getElementById('stepsSelect').value);
+                const field = parseFloat(document.getElementById('fieldInput').value);
+                
+                if (isingModel) {
+                    isingModel.stop();
+                }
+                
+                isingModel = new IsingModel(canvas, {
+                    size: size,
+                    j: j,
+                    temp: temp,
+                    stepsPerFrame: steps,
+                    H: field,
+                    onUpdate: updateStats
+                });
+                
+                updateStats({
+                    specificHeat: isingModel.calcCv(),
+                    step: 0,
+                    temperature: temp,
+                    field: field
+                });
+                
+                // Обновляем UI
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                document.body.classList.remove('running');
+            }
+            
+            // Обновление статистики
+            function updateStats(data) {
+                document.getElementById('specificHeat').textContent = data.specificHeat;
+                document.getElementById('stepCount').textContent = data.step;
+                document.getElementById('temperatureValue').textContent = data.temperature.toFixed(3);
+                document.getElementById('fieldValue').textContent = data.field.toFixed(1);
+                
+                // Расчет намагниченности и энергии
+                if (isingModel && isingModel.dipoles) {
+                    let magnetization = 0;
+                    let energy = 0;
+                    const size = isingModel.size;
+                    
+                    for (let y = 0; y < size; y++) {
+                        for (let x = 0; x < size; x++) {
+                            magnetization += isingModel.dipoles[y][x];
+                            energy += isingModel.energy([x, y]);
+                        }
+                    }
+                    
+                    const avgMagnetization = magnetization / (size * size);
+                    const avgEnergy = energy / (size * size);
+                    
+                    document.getElementById('magnetization').textContent = avgMagnetization.toFixed(3);
+                    document.getElementById('energyValue').textContent = avgEnergy.toFixed(3);
+                }
+            }
+            
+            // Обработчики кнопок
+            document.getElementById('startBtn').addEventListener('click', function() {
+                if (isingModel) {
+                    isingModel.start();
+                    this.disabled = true;
+                    document.getElementById('stopBtn').disabled = false;
+                    document.body.classList.add('running');
+                }
+            });
+            
+            document.getElementById('stopBtn').addEventListener('click', function() {
+                if (isingModel) {
+                    isingModel.stop();
+                    this.disabled = true;
+                    document.getElementById('startBtn').disabled = false;
+                    document.body.classList.remove('running');
+                }
+            });
+            
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                initModel();
+            });
+            
+            // Обновление температуры
+            function updateTemperature(value) {
+                const temp = parseFloat(value);
+                document.getElementById('temperatureValue').textContent = temp.toFixed(3);
+                document.getElementById('tempSlider').value = temp;
+                document.getElementById('tempInput').value = temp;
+                
+                if (isingModel) {
+                    isingModel.setTemperature(temp);
+                    updateStats({
+                        specificHeat: isingModel.calcCv(),
+                        step: isingModel.step,
+                        temperature: temp,
+                        field: isingModel.H
+                    });
+                }
+            }
+            
+            document.getElementById('tempSlider').addEventListener('input', function() {
+                updateTemperature(this.value);
+            });
+            
+            document.getElementById('tempInput').addEventListener('change', function() {
+                let value = parseFloat(this.value);
+                if (value < 0.1) value = 0.1;
+                if (value > 5) value = 5;
+                updateTemperature(value);
+            });
+            
+            // Обновление внешнего поля
+            function updateField(value) {
+                const field = parseFloat(value);
+                document.getElementById('fieldValue').textContent = field.toFixed(1);
+                document.getElementById('fieldSlider').value = field;
+                document.getElementById('fieldInput').value = field;
+                
+                if (isingModel) {
+                    isingModel.setField(field);
+                    updateStats({
+                        specificHeat: isingModel.calcCv(),
+                        step: isingModel.step,
+                        temperature: isingModel.temp,
+                        field: field
+                    });
+                }
+            }
+            
+            document.getElementById('fieldSlider').addEventListener('input', function() {
+                updateField(this.value);
+            });
+            
+            document.getElementById('fieldInput').addEventListener('change', function() {
+                let value = parseFloat(this.value);
+                if (value < -2) value = -2;
+                if (value > 2) value = 2;
+                updateField(value);
+            });
+            
+            // Обновление других параметров
+            document.getElementById('jSelect').addEventListener('change', function() {
+                if (isingModel) {
+                    isingModel.setJ(parseFloat(this.value));
+                }
+            });
+            
+            document.getElementById('sizeSelect').addEventListener('change', function() {
+                if (isingModel) {
+                    isingModel.setSize(parseInt(this.value));
+                    updateStats({
+                        specificHeat: isingModel.calcCv(),
+                        step: isingModel.step,
+                        temperature: isingModel.temp,
+                        field: isingModel.H
+                    });
+                }
+            });
+            
+            document.getElementById('stepsSelect').addEventListener('change', function() {
+                if (isingModel) {
+                    isingModel.setStepsPerFrame(parseInt(this.value));
+                }
+            });
+            
+            // Инициализация
+            initModel();
+            
+            // Сообщаем родительскому окну о готовности
+            window.parent.postMessage({ type: 'simulationReady', name: 'ising' }, '*');
+        });
+    </script>
+</body>
+</html>

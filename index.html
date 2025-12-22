@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модель Изинга - Презентация</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/presentation.css">
+</head>
+<body>
+    <!-- Основной контейнер презентации -->
+    <div class="presentation-container">
+        <!-- Слайды -->
+        <div class="slides-container">
+            <!-- Слайды будут загружаться динамически -->
+        </div>
+        
+        <!-- Контейнеры для симуляций -->
+        <div class="simulations-container">
+            <!-- Симуляция модели Изинга -->
+            <div class="simulation-frame-container" id="ising-frame-container">
+                <div class="simulation-title">Модель Изинга</div>
+                <iframe src="simulations/ising-simulation.html" 
+                        id="ising-simulation" 
+                        class="simulation-frame"
+                        allowfullscreen></iframe>
+            </div>
+            
+            <!-- Симуляция дорожной сети -->
+            <div class="simulation-frame-container" id="road-frame-container">
+                <div class="simulation-title">Генерация дорожной сети</div>
+                <iframe src="simulations/road-simulation.html" 
+                        id="road-simulation" 
+                        class="simulation-frame"
+                        allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Элементы управления -->
+    <div class="controls">
+        <button id="prev-btn" class="control-btn prev-btn">← Назад</button>
+        <div class="slide-counter">
+            <span id="current-slide">1</span> / <span id="total-slides">12</span>
+        </div>
+        <button id="next-btn" class="control-btn next-btn">Вперед →</button>
+    </div>
+    
+    <!-- Скрипты -->
+    <script src="js/ising_module.js"></script>
+    <script src="js/road_module.js"></script>
+    <script src="js/presentation.js"></script>
+    <script src="js/simulation-manager.js"></script>
+</body>
+</html>
