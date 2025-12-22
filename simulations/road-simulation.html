@@ -90,8 +90,8 @@
                         <input type="number" id="difficultyInput" min="0.1" max="1.0" step="0.1" value="0.5">
                     </div>
                     
-                    <div class="info-text">
-                        Высокая сложность = больше препятствий для дорог
+                                        <div class="info-text">
+                        Высокая сложность = больше препятствий (горы, болота) И больше зданий (точек для дорог)
                     </div>
                 </div>
                 
@@ -103,29 +103,34 @@
                         <button id="resetBtn" class="btn-secondary">🔄 Новая карта</button>
                     </div>
                     
-                    <div class="control-row">
+                                                                                                                        <div class="control-row">
                         <label for="tempSlider">Температура (T):</label>
-                        <input type="range" id="tempSlider" min="0.5" max="3.0" step="0.1" value="1.5">
-                        <input type="number" id="tempInput" min="0.5" max="3.0" step="0.1" value="1.5">
+                        <input type="range" id="tempSlider" min="0.1" max="100.0" step="1.0" value="50.0">
+                        <input type="number" id="tempInput" min="0.1" max="100.0" step="1.0" value="50.0">
                     </div>
                     
                     <div class="control-row">
                         <label for="stepsSelect">Скорость:</label>
                         <select id="stepsSelect">
                             <option value="10">Медленно</option>
-                            <option value="50" selected>Средне</option>
+                            <option value="50">Средне</option>
                             <option value="200">Быстро</option>
-                            <option value="1000">Очень быстро</option>
+                            <option value="1000" selected>Очень быстро</option>
                         </select>
                     </div>
                     
-                    <div class="simplified-controls">
+                                        <div class="simplified-controls">
                         <div class="control-row">
                             <label for="autoAnneal">Авто-отжиг:</label>
                             <input type="checkbox" id="autoAnneal" checked>
                         </div>
+                                                                        <div class="control-row">
+                            <label for="coolingRateSlider">Скорость охлаждения:</label>
+                            <input type="range" id="coolingRateSlider" min="0.90" max="0.999" step="0.001" value="0.90">
+                            <input type="number" id="coolingRateInput" min="0.90" max="0.999" step="0.001" value="0.90">
+                        </div>
                         <div class="info-text">
-                            При запуске автоматически снижает температуру для лучшего результата
+                            При запуске автоматически снижает температуру. Меньше = быстрее охлаждение
                         </div>
                     </div>
                 </div>
@@ -183,13 +188,14 @@
             let roadModel = null;
             let autoAnnealInterval = null;
             
-            // Инициализация модели
+                        // Инициализация модели
             function initModel() {
                 const terrainType = document.getElementById('terrainType').value;
                 const difficulty = parseFloat(document.getElementById('difficultyInput').value);
                 const temp = parseFloat(document.getElementById('tempInput').value);
                 const steps = parseInt(document.getElementById('stepsSelect').value);
                 const autoAnneal = document.getElementById('autoAnneal').checked;
+                const coolingRate = parseFloat(document.getElementById('coolingRateInput').value);
                 
                 if (roadModel) {
                     roadModel.stop();
@@ -206,6 +212,7 @@
                     temp: temp,
                     stepsPerFrame: steps,
                     autoAnneal: autoAnneal,
+                    coolingRate: coolingRate,
                     onUpdate: updateStats
                 });
                 
@@ -216,7 +223,8 @@
                     roadDensity: 0,
                     connectivity: 0,
                     obstacles: 0,
-                    efficiency: 0
+                    efficiency: 0,
+                    coolingRate: coolingRate
                 });
                 
                 // Обновляем UI
@@ -225,7 +233,7 @@
                 document.body.classList.remove('running');
             }
             
-            // Обновление статистики
+                        // Обновление статистики
             function updateStats(data) {
                 document.getElementById('stepCount').textContent = data.step;
                 document.getElementById('temperatureValue').textContent = data.temperature.toFixed(3);
@@ -233,15 +241,20 @@
                 document.getElementById('connectivity').textContent = data.connectivity.toFixed(3);
                 document.getElementById('obstacles').textContent = data.obstacles;
                 document.getElementById('efficiency').textContent = data.efficiency.toFixed(3);
+                // Обновляем скорость охлаждения в UI если есть
+                if (data.coolingRate !== undefined) {
+                    document.getElementById('coolingRateSlider').value = data.coolingRate;
+                    document.getElementById('coolingRateInput').value = data.coolingRate;
+                }
             }
             
-            // Автоматический отжиг
+                                    // Автоматический отжиг
             function startAutoAnneal() {
                 if (!roadModel || !roadModel.autoAnneal) return;
                 
                 let currentTemp = roadModel.temp;
-                const coolingRate = 0.995;
-                const minTemp = 0.5;
+                const coolingRate = roadModel.coolingRate || 0.98;
+                const minTemp = 0.05; // Более низкая минимальная температура
                 
                 autoAnnealInterval = setInterval(() => {
                     if (roadModel && roadModel.running) {
@@ -251,8 +264,13 @@
                         document.getElementById('temperatureValue').textContent = currentTemp.toFixed(3);
                         document.getElementById('tempSlider').value = currentTemp;
                         document.getElementById('tempInput').value = currentTemp;
+                        
+                        // Отладочный вывод температуры
+                        if (Math.random() < 0.01) { // 1% chance
+                            console.log(`Auto-anneal: T = ${currentTemp.toFixed(3)}, Rate = ${coolingRate}`);
+                        }
                     }
-                }, 1000);
+                }, 500); // Чаще обновляем - каждые 500ms
             }
             
             // Обработчики кнопок
@@ -343,10 +361,32 @@
                 }
             });
             
-            document.getElementById('autoAnneal').addEventListener('change', function() {
+                        document.getElementById('autoAnneal').addEventListener('change', function() {
                 if (roadModel) {
                     roadModel.autoAnneal = this.checked;
                 }
+            });
+            
+            // Обновление скорости охлаждения
+            function updateCoolingRate(value) {
+                const rate = parseFloat(value);
+                document.getElementById('coolingRateSlider').value = rate;
+                document.getElementById('coolingRateInput').value = rate;
+                
+                if (roadModel) {
+                    roadModel.setCoolingRate(rate);
+                }
+            }
+            
+            document.getElementById('coolingRateSlider').addEventListener('input', function() {
+                updateCoolingRate(this.value);
+            });
+            
+            document.getElementById('coolingRateInput').addEventListener('change', function() {
+                let value = parseFloat(this.value);
+                if (value < 0.95) value = 0.95;
+                if (value > 0.999) value = 0.999;
+                updateCoolingRate(value);
             });
             
             // Инициализация

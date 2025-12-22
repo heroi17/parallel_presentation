@@ -7,11 +7,13 @@ class ImprovedRoadModel {
         
         // Параметры модели
         this.size = 80; // Фиксированный размер для лучшей производительности
-        this.temp = options.temp || 1.5;
-        this.stepsPerFrame = options.stepsPerFrame || 50;
+        this.temp = options.temp || 50.0; // Высокая начальная температура
+        this.stepsPerFrame = options.stepsPerFrame || 1000; // Очень быстро по умолчанию
         this.terrainType = options.terrainType || 'mixed';
         this.difficulty = options.difficulty || 0.5;
         this.autoAnneal = options.autoAnneal !== false;
+        this.coolingRate = options.coolingRate || 0.98; // Быстрое охлаждение
+        this.noiseSeed = Math.random() * 1000; // Случайный seed для шума
         
         // Состояние модели
         this.grid = [];
@@ -56,49 +58,76 @@ class ImprovedRoadModel {
                 
                 switch(this.terrainType) {
                     case 'mixed':
-                        // Смешанная местность
-                        if (noise > 0.7) {
+                        // Смешанная местность - здания только на равнинах
+                        const mountainThreshold = 0.8 - this.difficulty * 0.2;
+                        const swampThreshold = -0.7 + this.difficulty * 0.2;
+                        const grassThreshold = 0.4 - this.difficulty * 0.2;
+                        
+                        if (noise > mountainThreshold) {
                             terrainValue = 2; // Горы
-                        } else if (noise < -0.6) {
+                        } else if (noise < swampThreshold) {
                             terrainValue = 3; // Болота
-                        } else if (noise > 0.3) {
+                        } else if (noise > grassThreshold && noise < 0.7) {
                             terrainValue = 1; // Трава
+                        }
+                        // Здания только на ровной местности (шум близкий к 0)
+                        else if (Math.abs(noise) < 0.2 && Math.random() < 0.05 * this.difficulty) {
+                            terrainValue = 4; // Здание на равнине
                         }
                         break;
                     
                     case 'urban':
-                        // Городская застройка
-                        if (noise > 0.8 - this.difficulty * 0.3) {
+                        // Городская застройка - много зданий
+                        const buildingThreshold = 0.8 - this.difficulty * 0.3;
+                        const parkThreshold = 0.6 - this.difficulty * 0.1;
+                        
+                        if (noise > buildingThreshold) {
                             terrainValue = 4; // Здание
-                        } else if (noise > 0.5) {
+                        } else if (noise > parkThreshold) {
                             terrainValue = 1; // Парк/трава
                         }
                         break;
                     
                     case 'mountain':
-                        // Горная местность
-                        if (noise > 0.5 - this.difficulty * 0.3) {
+                        // Горная местность - здания ТОЛЬКО в глубоких долинах
+                        const mountainBaseThreshold = 0.5 - this.difficulty * 0.3;
+                        
+                        if (noise > mountainBaseThreshold) {
                             terrainValue = 2; // Горы
+                        }
+                        // Здания только в самых глубоких долинах (низкий шум)
+                        else if (noise < -0.6 && Math.random() < 0.03 * this.difficulty) {
+                            terrainValue = 4; // Здание в долине
+                        } else if (noise > 0.3 && noise < 0.6) {
+                            terrainValue = 1; // Трава на склонах
                         }
                         break;
                     
                     case 'swamp':
-                        // Болотистая местность
-                        if (noise < -0.3 + this.difficulty * 0.3) {
+                        // Болотистая местность - здания только на высоких холмах
+                        const swampBaseThreshold = -0.3 + this.difficulty * 0.3;
+                        
+                        if (noise < swampBaseThreshold) {
                             terrainValue = 3; // Болота
+                        }
+                        // Здания только на высоких холмах
+                        else if (noise > 0.7 && Math.random() < 0.04 * this.difficulty) {
+                            terrainValue = 4; // Здание на холме
+                        } else if (noise > 0.4) {
+                            terrainValue = 1; // Трава на возвышенностях
                         }
                         break;
                     
                     case 'random':
-                        // Случайная генерация
+                        // Случайная генерация - здания не в горах/болотах
                         const rand = Math.random();
-                        if (rand < 0.1 * this.difficulty) {
+                        if (rand < 0.15 * this.difficulty) {
                             terrainValue = 2; // Горы
-                        } else if (rand < 0.2 * this.difficulty) {
-                            terrainValue = 3; // Болота
                         } else if (rand < 0.3 * this.difficulty) {
+                            terrainValue = 3; // Болота
+                        } else if (rand < 0.2 + 0.25 * this.difficulty) {
                             terrainValue = 4; // Здание
-                        } else if (rand < 0.4) {
+                        } else if (rand < 0.6) {
                             terrainValue = 1; // Трава
                         }
                         break;
@@ -114,9 +143,8 @@ class ImprovedRoadModel {
         }
         
         // Убедимся, что здания не накладываются друг на друга
-        if (this.terrainType === 'urban') {
-            this.ensureBuildingSeparation();
-        }
+        // Теперь для всех типов местности, где есть здания
+        this.ensureBuildingSeparation();
     }
     
     ensureBuildingSeparation() {
@@ -146,69 +174,288 @@ class ImprovedRoadModel {
     }
     
     simplexNoise(x, y) {
-        // Упрощенный шум для разнообразия местности
-        return Math.sin(x * 2.5) * Math.cos(y * 2.5) * 0.5 + 
-               Math.sin(x * 1.2) * Math.cos(y * 1.2) * 0.3 + 
-               Math.sin(x * 0.7) * Math.cos(y * 0.7) * 0.2;
+        // Упрощенный шум для разнообразия местности со случайным seed
+        const seed = this.noiseSeed;
+        return Math.sin(x * 2.5 + seed) * Math.cos(y * 2.5 + seed) * 0.5 + 
+               Math.sin(x * 1.2 + seed * 0.7) * Math.cos(y * 1.2 + seed * 0.7) * 0.3 + 
+               Math.sin(x * 0.7 + seed * 0.3) * Math.cos(y * 0.7 + seed * 0.3) * 0.2;
     }
     
-    energy(x, y) {
-        if (this.grid[y][x] === 2) return Infinity; // Препятствие
-        
-        let energy = 0;
-        const currentState = this.grid[y][x];
+    // Вычисляет внешнее поле h на ячейке (x, y)
+    // h < 0: не хочет дорог, h > 0: хочет дорог
+    getExternalField(x, y) {
         const terrainType = this.terrain[y][x];
         
-        // Энергия от местности
+        // Внешнее поле: ОЧЕНЬ СИЛЬНО не хотим дорог везде
+        let h = -15.0; // Крайне отрицательное - ОЧЕНЬ сильно не хотим дорог
+        
+        // Влияние типа местности
         switch(terrainType) {
-            case 1: // Трава - предпочтительна для дорог
-                energy -= currentState === 1 ? 2 : -2;
+            case 0: // Пусто
+                h = -12.0; // Очень сильно не хотим дорог
                 break;
-            case 2: // Горы - нежелательны для дорог
-                energy += currentState === 1 ? 3 : -1;
+            case 1: // Трава
+                h = -14.0; // Очень сильно не хотим дорог
                 break;
-            case 3: // Болота - очень нежелательны
-                energy += currentState === 1 ? 5 : -2;
+            case 2: // Горы
+                h = -20.0; // КРАЙНЕ не хотим дорог
                 break;
-            case 4: // Здания - должны быть соединены дорогами
-                energy -= currentState === 1 ? 4 : 2;
+            case 3: // Болота
+                h = -25.0; // АБСОЛЮТНО не хотим дорог
                 break;
+            case 4: // Здания - БЕСКОНЕЧНО хотим дороги!
+                return 1000.0; // Практически бесконечное положительное поле
         }
         
-        // Взаимодействие с соседями
+        // Дополнительное влияние от близости к зданиям
+        const buildingNeighbors = [
+            [x-1, y], [x+1, y], [x, y-1], [x, y+1],
+            [x-2, y], [x+2, y], [x, y-2], [x, y+2],
+            [x-1, y-1], [x+1, y-1], [x-1, y+1], [x+1, y+1],
+            [x-3, y], [x+3, y], [x, y-3], [x, y+3]
+        ];
+        
+        let buildingInfluence = 0;
+        
+        buildingNeighbors.forEach(([nx, ny]) => {
+            if (nx >= 0 && nx < this.size && ny >= 0 && ny < this.size) {
+                if (this.terrain[ny][nx] === 4) { // Здание
+                    // Влияние уменьшается с расстоянием
+                    const dx = Math.abs(x - nx);
+                    const dy = Math.abs(y - ny);
+                    const distance = Math.sqrt(dx*dx + dy*dy);
+                    // ОЧЕНЬ сильное положительное влияние вблизи зданий
+                    buildingInfluence += 50.0 / (0.3 + distance); // Экстремально сильное положительное влияние
+                }
+            }
+        });
+        
+        // Добавляем влияние зданий (положительное)
+        h += buildingInfluence;
+        
+        return h;
+    }
+    
+    // Вычисляет ΔE при перевороте спина в ячейке (x, y)
+    // ΔE = 2 * s * (h + J * ∑_{соседи} s_j) + штраф за нарушение связности
+    calculateDeltaE(x, y) {
+        if (this.grid[y][x] === 2) return Infinity; // Препятствие нельзя менять
+        
+        const currentState = this.grid[y][x];
+        const s = currentState === 1 ? 1 : -1; // +1 для дороги, -1 для отсутствия
+        
+        // Внешнее поле (теперь очень отрицательное везде, кроме зданий)
+        const h = this.getExternalField(x, y);
+        
+        // Сумма спинов ближайших соседей
         const neighbors = [
             [x-1, y], [x+1, y], [x, y-1], [x, y+1]
         ];
         
-        let roadNeighbors = 0;
+        let neighborSum = 0;
         let obstacleNeighbors = 0;
+        let roadNeighbors = 0;
+        let roadNeighborCoords = [];
         
         neighbors.forEach(([nx, ny]) => {
             if (nx >= 0 && nx < this.size && ny >= 0 && ny < this.size) {
                 if (this.grid[ny][nx] === 1) {
+                    neighborSum += 1; // s_j = +1 для дороги
                     roadNeighbors++;
+                    roadNeighborCoords.push([nx, ny]);
+                } else if (this.grid[ny][nx] === 0) {
+                    neighborSum += -1; // s_j = -1 для отсутствия дороги
                 } else if (this.grid[ny][nx] === 2) {
                     obstacleNeighbors++;
                 }
             }
         });
         
-        // Дороги предпочитают соединяться
+        // Сила ферромагнитного взаимодействия - СИЛЬНАЯ, чтобы дороги цеплялись
+        const J = 1.0;
+        
+        // Основная формула ΔE Изинга
+        let deltaE = 2 * s * (h + J * neighborSum);
+        
+        // Небольшой штраф за соседство с препятствиями
+        deltaE += obstacleNeighbors * 1.0;
+        
+        // ДОПОЛНИТЕЛЬНО: если пытаемся УДАЛИТЬ дорогу
         if (currentState === 1) {
-            energy -= roadNeighbors * 1.5;
-            energy += obstacleNeighbors * 2;
-        } else {
-            energy += roadNeighbors * 0.5;
+            // Штраф за нарушение связности между соседями-дорогами
+            if (roadNeighbors >= 2) {
+                const connectivityPenalty = this.calculateConnectivityPenalty(x, y, roadNeighborCoords);
+                deltaE += connectivityPenalty;
+            }
         }
         
-        return energy;
+        return deltaE;
+    }
+    
+    // Вычисляет штраф за нарушение связности при удалении дороги
+    calculateConnectivityPenalty(x, y, neighborCoords) {
+        if (neighborCoords.length < 2) return 0;
+        
+        let totalPenalty = 0;
+        
+        // Проверяем все пары соседей-дорог
+        for (let i = 0; i < neighborCoords.length; i++) {
+            for (let j = i + 1; j < neighborCoords.length; j++) {
+                const [x1, y1] = neighborCoords[i];
+                const [x2, y2] = neighborCoords[j];
+                
+                // Проверяем, соединены ли эти соседи другим путем
+                const alternativePathLength = this.findAlternativePathLength(x1, y1, x2, y2, x, y);
+                
+                if (alternativePathLength === Infinity) {
+                    // Нет другого пути - ПОЛНЫЙ ЗАПРЕТ на удаление
+                    return Infinity;
+                } else {
+                    // Есть обходной путь - штраф пропорционален его длине
+                    // Чем длиннее обход, тем дороже удалять эту дорогу
+                    const penalty = alternativePathLength * 2.0;
+                    totalPenalty += penalty;
+                }
+            }
+        }
+        
+        return totalPenalty;
+    }
+    
+    // Находит длину кратчайшего альтернативного пути между двумя точками (без учета указанной клетки)
+    findAlternativePathLength(x1, y1, x2, y2, excludeX, excludeY) {
+        // Если точки совпадают
+        if (x1 === x2 && y1 === y2) return 0;
+        
+        // Массив посещенных клеток
+        const visited = new Array(this.size);
+        for (let i = 0; i < this.size; i++) {
+            visited[i] = new Array(this.size).fill(false);
+        }
+        
+        // Очередь для BFS: [x, y, distance]
+        const queue = [[x1, y1, 0]];
+        visited[y1][x1] = true;
+        
+        const directions = [
+            [1, 0], [-1, 0], [0, 1], [0, -1]
+        ];
+        
+        while (queue.length > 0) {
+            const [cx, cy, dist] = queue.shift();
+            
+            // Проверяем соседей
+            for (const [dx, dy] of directions) {
+                const nx = cx + dx;
+                const ny = cy + dy;
+                
+                // Проверяем границы
+                if (nx < 0 || nx >= this.size || ny < 0 || ny >= this.size) continue;
+                
+                // Пропускаем исключенную клетку
+                if (nx === excludeX && ny === excludeY) continue;
+                
+                // Проверяем, не посещали ли уже
+                if (visited[ny][nx]) continue;
+                
+                // Проверяем, можно ли пройти (дорога)
+                if (this.grid[ny][nx] === 1) {
+                    // Достигли цели
+                    if (nx === x2 && ny === y2) {
+                        return dist + 1;
+                    }
+                    
+                    // Добавляем в очередь
+                    queue.push([nx, ny, dist + 1]);
+                    visited[ny][nx] = true;
+                }
+            }
+        }
+        
+        // Путь не найден
+        return Infinity;
+    }
+    
+    // Проверяет, не разорвется ли связность между зданиями при удалении дороги
+    wouldBreakBuildingConnectivity(x, y) {
+        // Временно удаляем дорогу
+        const originalState = this.grid[y][x];
+        this.grid[y][x] = 0;
+        
+        // Находим все здания
+        const buildings = [];
+        for (let y2 = 0; y2 < this.size; y2++) {
+            for (let x2 = 0; x2 < this.size; x2++) {
+                if (this.terrain[y2][x2] === 4) {
+                    buildings.push([x2, y2]);
+                }
+            }
+        }
+        
+        // Если зданий меньше 2, связность не важна
+        if (buildings.length < 2) {
+            this.grid[y][x] = originalState;
+            return false;
+        }
+        
+        // Проверяем, все ли здания остаются соединенными
+        // Используем BFS от первого здания
+        const visited = new Array(this.size);
+        for (let i = 0; i < this.size; i++) {
+            visited[i] = new Array(this.size).fill(false);
+        }
+        
+        const [startX, startY] = buildings[0];
+        const queue = [[startX, startY]];
+        visited[startY][startX] = true;
+        
+        const directions = [
+            [1, 0], [-1, 0], [0, 1], [0, -1]
+        ];
+        
+        while (queue.length > 0) {
+            const [cx, cy] = queue.shift();
+            
+            for (const [dx, dy] of directions) {
+                const nx = cx + dx;
+                const ny = cy + dy;
+                
+                if (nx < 0 || nx >= this.size || ny < 0 || ny >= this.size) continue;
+                if (visited[ny][nx]) continue;
+                
+                // Можно пройти по дороге или через здание
+                if (this.grid[ny][nx] === 1 || this.terrain[ny][nx] === 4) {
+                    queue.push([nx, ny]);
+                    visited[ny][nx] = true;
+                }
+            }
+        }
+        
+        // Проверяем, все ли здания посещены
+        let allConnected = true;
+        for (const [bx, by] of buildings) {
+            if (!visited[by][bx]) {
+                allConnected = false;
+                break;
+            }
+        }
+        
+        // Восстанавливаем состояние
+        this.grid[y][x] = originalState;
+        
+        // Если не все здания соединены - запрещаем удаление
+        return !allConnected;
     }
     
     simulateStep() {
         if (!this.running) return;
         
+        let acceptedChanges = 0;
+        let totalAttempts = 0;
+        
         for (let i = 0; i < this.stepsPerFrame; i++) {
             this.step++;
+            totalAttempts++;
             
             // Выбираем случайную клетку
             const x = Math.floor(Math.random() * this.size);
@@ -220,24 +467,23 @@ class ImprovedRoadModel {
             // Текущее состояние
             const currentState = this.grid[y][x];
             
-            // Пробуем изменить состояние
-            const newState = currentState === 0 ? 1 : 0;
-            const oldEnergy = this.energy(x, y);
+            // Вычисляем ΔE для переворота этого спина
+            const deltaE = this.calculateDeltaE(x, y);
             
-            // Временно меняем состояние
-            this.grid[y][x] = newState;
-            const newEnergy = this.energy(x, y);
-            
-            const deltaE = newEnergy - oldEnergy;
-            
-            // Метрополис-Хастингс
+            // Метрополис-Хастингс: принимаем изменение если ΔE <= 0 или с вероятностью exp(-ΔE/T)
             if (deltaE <= 0 || Math.random() < Math.exp(-deltaE / this.temp)) {
-                // Изменение принято
-                this.grid[y][x] = newState;
-            } else {
-                // Возвращаем старое состояние
-                this.grid[y][x] = currentState;
+                // Переворачиваем спин
+                this.grid[y][x] = currentState === 0 ? 1 : 0;
+                acceptedChanges++;
             }
+            // Если изменение не принято, оставляем как есть
+        }
+        
+        // Отладочная информация (только иногда)
+        if (this.step % 100 === 0) {
+            const acceptanceRate = totalAttempts > 0 ? (acceptedChanges / totalAttempts).toFixed(3) : 0;
+            const roadDensity = this.calculateRoadDensity().toFixed(3);
+            console.log(`Step ${this.step}: Acceptance = ${acceptanceRate}, T = ${this.temp.toFixed(3)}, Roads = ${roadDensity}`);
         }
         
         this.draw();
@@ -249,7 +495,8 @@ class ImprovedRoadModel {
                 roadDensity: this.calculateRoadDensity(),
                 connectivity: this.calculateConnectivity(),
                 obstacles: this.countObstacles(),
-                efficiency: this.calculateEfficiency()
+                efficiency: this.calculateEfficiency(),
+                coolingRate: this.coolingRate
             });
         }
         
@@ -396,21 +643,61 @@ class ImprovedRoadModel {
         this.running = false;
     }
     
-    reset() {
-        this.running = false;
-        this.step = 0;
-        this.initGrid();
-        this.generateTerrain();
-        this.draw();
-    }
+
     
     setTemperature(temp) {
         this.temp = temp;
     }
     
     setDifficulty(difficulty) {
+        console.log(`Setting difficulty to: ${difficulty}`);
+        
+        // Сохраняем текущие дороги перед изменением местности
+        const savedRoads = [];
+        for (let y = 0; y < this.size; y++) {
+            for (let x = 0; x < this.size; x++) {
+                if (this.grid[y][x] === 1) { // Дорога
+                    savedRoads.push([x, y]);
+                }
+            }
+        }
+        
         this.difficulty = difficulty;
-        this.reset();
+        // Сохраняем текущий seed, чтобы карта оставалась похожей
+        const currentSeed = this.noiseSeed;
+        this.running = false;
+        this.step = 0;
+        this.noiseSeed = currentSeed; // Сохраняем тот же seed
+        
+        // Генерируем новую местность
+        this.initGrid();
+        this.generateTerrain();
+        
+        // Восстанавливаем дороги на новой местности (где это возможно)
+        let restoredRoads = 0;
+        for (const [x, y] of savedRoads) {
+            // Восстанавливаем дорогу только если это не препятствие на новой карте
+            if (this.grid[y][x] !== 2) { // Не препятствие
+                this.grid[y][x] = 1;
+                restoredRoads++;
+            }
+        }
+        
+        // Отладочная информация
+        const obstacles = this.countObstacles();
+        const totalCells = this.size * this.size;
+        console.log(`Difficulty ${difficulty}: ${obstacles} obstacles, restored ${restoredRoads}/${savedRoads.length} roads`);
+        
+        this.draw();
+    }
+    
+    reset() {
+        this.running = false;
+        this.step = 0;
+        this.noiseSeed = Math.random() * 1000; // Новый случайный seed при полном сбросе
+        this.initGrid();
+        this.generateTerrain();
+        this.draw();
     }
     
     setTerrainType(type) {
@@ -420,6 +707,10 @@ class ImprovedRoadModel {
     
     setStepsPerFrame(steps) {
         this.stepsPerFrame = steps;
+    }
+    
+    setCoolingRate(rate) {
+        this.coolingRate = rate;
     }
 }
 
