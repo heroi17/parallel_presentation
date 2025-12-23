@@ -1,5 +1,41 @@
 /* Стили для презентации */
 
+/* Стили для марковского свойства */
+.grid-example {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+}
+
+
+.formula {
+    font-family: "Cambria Math", "Latin Modern Math", STIXGeneral, serif;
+    font-size: 1.1rem;
+    margin: 10px 0;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 5px;
+    overflow-x: auto;
+}
+
+.theorem {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+    border-left: 4px solid #4a90e2;
+    padding: 15px;
+    margin: 20px 0;
+}
+
+.theorem h3 {
+    color: #2c3e50;
+    margin-top: 0;
+}
+
+.insight {
+    background: #fff8e1;
+    border-left: 4px solid #ffb300;
+    padding: 12px;
+    margin: 15px 0;
+}
+
 .presentation-container {
     display: flex;
     height: 100vh;
@@ -309,4 +345,85 @@
     .simulation-fullscreen.simulation-transitioning {
         transform: translate(-50%, -50%) scale(0.5);
     }
+}
+
+/* Стили для марковского свойства */
+.grid-example {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+}
+
+.formula {
+    font-family: "Cambria Math", "Latin Modern Math", STIXGeneral, serif;
+    font-size: 1.1rem;
+    margin: 10px 0;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 5px;
+    overflow-x: auto;
+}
+
+.theorem {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+    border-left: 4px solid #4a90e2;
+    padding: 15px;
+    margin: 20px 0;
+}
+
+.theorem h3 {
+    color: #2c3e50;
+    margin-top: 0;
+}
+
+.insight {
+    background: #fff8e1;
+    border-left: 4px solid #ffb300;
+    padding: 12px;
+    margin: 15px 0;
+}
+
+/* Исправление для заголовков - чтобы не упирались в край */
+.slide h1,
+.slide h2,
+.slide h3 {
+    max-width: 95%; /* Ограничиваем ширину */
+    word-wrap: break-word; /* Разрешаем перенос длинных слов */
+    word-break: break-word; /* Переносим по словам */
+    overflow-wrap: break-word; /* Современный аналог */
+    padding-right: 10px; /* Запас от края */
+    box-sizing: border-box;
+}
+
+/* Особо для длинных заголовков */
+.slide h1 {
+    font-size: 2.3rem; /* Можем чуть уменьшить если надо */
+    line-height: 1.1; /* Уменьшаем межстрочный интервал */
+}
+
+.slide h2 {
+    font-size: 1.9rem;
+    line-height: 1.2;
+}
+
+/* Только для конкретного заголовка про алгоритм Метрополиса */
+.slide h1:contains("Метрополиса-Хастингса"),
+.slide h1:contains("алгоритм Метрополиса") {
+    font-size: 2.1rem; /* Чуть меньше для этого заголовка */
+}
+
+/* Форсируем скрытие скроллбаров */
+.formula::-webkit-scrollbar,
+.formula-large::-webkit-scrollbar,
+.formula-small::-webkit-scrollbar,
+.mapping-table::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+}
+
+.formula,
+.formula-large,
+.formula-small {
+    -ms-overflow-style: none !important;  /* IE и Edge */
+    scrollbar-width: none !important;      /* Firefox */
 }

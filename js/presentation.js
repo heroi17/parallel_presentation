@@ -235,7 +235,9 @@ class Presentation {
         // Прокручиваем к началу слайда
         this.slidesContainer.scrollTop = 0;
         // ОЧЕНЬ ВАЖНО: Перерендериваем MathJax формулы
-        this.renderMathJax();
+        setTimeout(() => {
+            this.renderMathJax();
+        }, 50);
 
         // Отправляем событие о смене слайда
         this.dispatchSlideChange();
@@ -363,8 +365,12 @@ class Presentation {
         // Проверяем, загружен ли MathJax
         if (typeof MathJax !== 'undefined' && MathJax.typeset) {
             try {
-                MathJax.typeset();
-                console.log('MathJax перерендерен');
+                // ВАЖНО: передаем только активный слайд, а не всю страницу!
+                const activeSlide = document.querySelector('.slide.active .slide-content');
+                if (activeSlide) {
+                    MathJax.typeset([activeSlide]);
+                    console.log('MathJax перерендерен для активного слайда');
+                }
             } catch (error) {
                 console.error('Ошибка при рендеринге MathJax:', error);
             }
