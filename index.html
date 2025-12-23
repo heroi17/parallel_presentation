@@ -45,8 +45,32 @@
     </div>
     
     <!-- Скрипты -->
+    <script>
+    window.MathJax = {
+        tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']],
+            processEscapes: true,
+        },
+        startup: {
+            pageReady: () => {
+                return MathJax.startup.defaultPageReady().then(() => {
+                    // Этот код выполнится после первоначальной обработки
+                    console.log('MathJax готов');
+                    
+                    // Если презентация уже инициализирована, перерендерим
+                    if (window.presentation) {
+                        window.presentation.renderMathJax();
+                    }
+                });
+            }
+        }
+    };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="js/ising_module.js"></script>
     <script src="js/road_module.js"></script>
+    <script src="js/slides-data.js"></script>
     <script src="js/presentation.js"></script>
     <script src="js/simulation-manager.js"></script>
 </body>

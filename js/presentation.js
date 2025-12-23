@@ -42,7 +42,23 @@ class Presentation {
     }
     
     createSlides() {
-        // Слайды презентации
+        // Используем данные из внешнего файла slides-data.js
+        if (typeof SLIDES_DATA === 'undefined') {
+            console.error('SLIDES_DATA не найден. Убедитесь, что slides-data.js подключен.');
+            // Запасной вариант - старые слайды
+            this.createFallbackSlides();
+            return;
+        }
+        
+        // Берем слайды из внешнего файла
+        this.slides = SLIDES_DATA.slides;
+        this.totalSlides = this.slides.length;
+        this.totalSlidesEl.textContent = this.totalSlides;
+        
+        // Создаем DOM элементы для слайдов
+        this.createSlideElements();
+    }
+    createFallbackSlides() {
         this.slides = [
             {
                 title: 'Модель Изинга',
@@ -136,6 +152,10 @@ class Presentation {
             `;
             this.slidesContainer.appendChild(slideEl);
         });
+
+        setTimeout(() => {
+            this.renderMathJax(); // <-- ДОБАВЬТЕ ЗДЕСЬ
+        }, 100);
     }
     
     setupEventListeners() {
@@ -214,7 +234,9 @@ class Presentation {
         
         // Прокручиваем к началу слайда
         this.slidesContainer.scrollTop = 0;
-        
+        // ОЧЕНЬ ВАЖНО: Перерендериваем MathJax формулы
+        this.renderMathJax();
+
         // Отправляем событие о смене слайда
         this.dispatchSlideChange();
     }
@@ -335,6 +357,20 @@ class Presentation {
             }
         });
         document.dispatchEvent(event);
+    }
+    
+    renderMathJax() {
+        // Проверяем, загружен ли MathJax
+        if (typeof MathJax !== 'undefined' && MathJax.typeset) {
+            try {
+                MathJax.typeset();
+                console.log('MathJax перерендерен');
+            } catch (error) {
+                console.error('Ошибка при рендеринге MathJax:', error);
+            }
+        } else {
+            console.warn('MathJax не доступен для перерендера');
+        }
     }
 }
 
